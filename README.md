@@ -14,6 +14,7 @@ All applications in this project are designed to be cross-platform and accessibl
 | [xjswpr](games/xjswpr) | A JavaScript-based classic Minesweeper game | JavaScript |
 | [xjfcel](games/xjfcel) | A JavaScript-based classic FreeCell game | JavaScript |
 | [xjsoli](games/xjsoli) | A JavaScript-based classic Solitaire game | JavaScript |
+| [xjspid](games/xjspid) | A JavaScript-based classic Spider Solitaire game | JavaScript |
 
 ---
 

@@ -427,7 +427,7 @@
         };
     }
 
-    const APP_VERSION = "1.0.100";
+    const APP_VERSION = "1.0.101";
 
     const LANG = {
         zh: {
@@ -753,6 +753,70 @@
             return hints;
         }
 
+        /**
+         * hasAnyLegalMove - 完备判定当前局面是否还存在任意合法移动。
+         * 用于死局检测，目标为零误报：只要玩家存在任意一种可执行的操作即返回 true。
+         * 覆盖：回收区收牌、waste/各列任意合法子堆移动、从回收区借牌回叠牌区。
+         */
+        hasAnyLegalMove() {
+            const canPlaceOnCol = (card, col) => {
+                if (col.length === 0) return card.rank === 13;
+                const top = col[col.length - 1];
+                return top.isRed !== card.isRed && top.rank === card.rank + 1;
+            };
+
+            // 1. 移动到回收区
+            if (this.waste.length > 0) {
+                const c = this.waste[this.waste.length - 1];
+                if (c.rank === this.found[SUITS.indexOf(c.suit)] + 1) return true;
+            }
+            for (const col of this.cols) {
+                if (col.length === 0) continue;
+                const c = col[col.length - 1];
+                if (c.rank === this.found[SUITS.indexOf(c.suit)] + 1) return true;
+            }
+
+            // 2. waste 顶牌移动到叠牌区
+            if (this.waste.length > 0) {
+                const c = this.waste[this.waste.length - 1];
+                for (let j = 0; j < this.cols.length; j++) {
+                    if (canPlaceOnCol(c, this.cols[j])) return true;
+                }
+            }
+
+            // 3. 各列中任意合法子堆（从某张正面牌到列顶的连续递减异色序列）移动到叠牌区
+            for (let i = 0; i < this.cols.length; i++) {
+                const col = this.cols[i];
+                for (let k = col.length - 1; k >= 0; k--) {
+                    const card = col[k];
+                    if (!card.faceUp) break;
+                    // 校验 col[k..end] 是否为合法子堆
+                    if (k < col.length - 1) {
+                        const below = col[k + 1];
+                        if (card.isRed === below.isRed || card.rank !== below.rank + 1) break;
+                    }
+                    for (let j = 0; j < this.cols.length; j++) {
+                        if (i === j) continue;
+                        // K 从列底移到另一空列属无效移动
+                        if (this.cols[j].length === 0 && card.rank === 13 && k === 0) continue;
+                        if (canPlaceOnCol(card, this.cols[j])) return true;
+                    }
+                }
+            }
+
+            // 4. 从回收区借牌回叠牌区（found -> tableau）
+            for (let s = 0; s < this.found.length; s++) {
+                const rank = this.found[s];
+                if (rank <= 0) continue;
+                const card = { suit: SUITS[s], rank, isRed: SUITS[s] === 'hearts' || SUITS[s] === 'diamonds' };
+                for (let j = 0; j < this.cols.length; j++) {
+                    if (canPlaceOnCol(card, this.cols[j])) return true;
+                }
+            }
+
+            return false;
+        }
+
         async move(cards, from, to, animate = true) {
             this.saveState();
             if (!this.hasMoved) this.hasMoved = true;
@@ -811,8 +875,8 @@
                 handleGameWin();
             }
             
-            // 死局检测
-            if (!this.isWon && this.getHints().length === 0) {
+            // 死局检测（仅在发牌区与翻牌区均耗尽、且不存在任何合法移动（含回收区借牌）时才检测）
+            if (!this.isWon && this.stock.length === 0 && this.waste.length === 0 && !this.hasAnyLegalMove()) {
                 showMessageBox({
                     title: t('noMovesTitle'),
                     message: t('noMovesMessage'),
