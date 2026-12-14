@@ -62,37 +62,46 @@
             margin: auto;
         }
         
-        /* 标题栏模拟 */
+        /* 游戏窗口与对话框共用的 XP 标题栏：图标贴左、文字居中、✕贴右 */
         .title-bar {
-            background: #0a246a;
+            background: linear-gradient(90deg, #0a246a 0%, #3a6ea5 100%);
             color: white;
-            padding: 6px 8px;
-            margin-bottom: 8px;
+            padding: 4px 6px;
+            margin-bottom: 4px;
             font-weight: bold;
             font-size: 14px;
             display: flex;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
+            position: relative;
         }
-        
+
         .title-bar .title {
             display: flex;
             align-items: center;
             gap: 6px;
         }
-        
+
         .title-icon {
-            width: 16px;
-            height: 16px;
-            background: #ece9d8;
-            border: 1px solid #fff;
+            position: absolute;
+            left: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            background: transparent;
+            border: none;
         }
-        
+
         .window-controls {
             display: flex;
             gap: 2px;
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
         }
-        
+
         .win-btn {
             width: 20px;
             height: 20px;
@@ -103,7 +112,21 @@
             line-height: 16px;
             text-align: center;
             color: #000;
-            cursor: default;
+            cursor: pointer;
+        }
+
+        .win-btn:hover {
+            background: #ff6a6a;
+            color: #fff;
+        }
+
+        /* 标题栏图标可点击：打开设置 */
+        #settings-icon {
+            cursor: pointer;
+            border-radius: 2px;
+        }
+        #settings-icon:hover {
+            filter: brightness(1.3) drop-shadow(0 0 2px #fff);
         }
         
         /* 游戏主面板 */
@@ -306,22 +329,6 @@
             color: #0000EE;
         }
         
-        /* 语言切换按钮 */
-        .lang-btn {
-            background: #c0c0c0;
-            border: 1px solid;
-            border-color: #ffffff #808080 #808080 #ffffff;
-            padding: 1px 4px;
-            font-size: 10px;
-            cursor: pointer;
-            margin-left: 5px;
-            font-family: 'Tahoma', sans-serif;
-        }
-        
-        .lang-btn:active {
-            border-color: #808080 #ffffff #ffffff #808080;
-            background: #d4d0c8;
-        }
 
         /* 移动端适配：限制窗口最大宽度 */
         @media (max-width: 600px) {
@@ -352,11 +359,6 @@
             box-shadow: 4px 4px 12px rgba(0,0,0,0.5);
             min-width: 280px;
             max-width: 90%;
-        }
-
-        .msgbox-window .title-bar {
-            padding: 4px 8px;
-            margin-bottom: 6px;
         }
 
         .msgbox-content {
@@ -400,3 +402,45 @@
         }
         .msgbox-btn:active { border-color: #808080 #ffffff #ffffff #808080; }
         .msgbox-btn:focus { outline: 1px dotted #000; outline-offset: -4px; }
+
+        /* 设置对话框 */
+        .settings-content {
+            padding: 18px 20px 10px;
+            min-width: 260px;
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 8px 0;
+        }
+        .settings-row-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #000;
+        }
+        .settings-lang-btns {
+            display: flex;
+            gap: 6px;
+        }
+        .settings-lang-btn,
+        .settings-sound-btn {
+            min-width: 56px;
+            padding: 3px 10px;
+            background: #ece9d8;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            font-family: 'Tahoma', sans-serif;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .settings-lang-btn:active,
+        .settings-sound-btn:active { border-color: #808080 #ffffff #ffffff #808080; }
+        .settings-lang-btn.active,
+        .settings-sound-btn.active {
+            background: #0a246a;
+            color: #fff;
+            border-color: #808080 #ffffff #ffffff #808080;
+            font-weight: bold;
+        }

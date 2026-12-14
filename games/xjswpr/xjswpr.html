@@ -90,6 +90,52 @@
             background: #ece9d8;
             border: 1px solid #fff;
         }
+
+        /* 游戏窗口的 XP 标题栏：贴合窗口、经典蓝色渐变 */
+        /* 游戏窗口与对话框共用的 XP 标题栏：图标贴左、文字居中、✕贴右 */
+        .mine-window > .title-bar,
+        .msgbox-window > .title-bar {
+            background: linear-gradient(90deg, #0a246a 0%, #3a6ea5 100%);
+            padding: 4px 6px;
+            margin-bottom: 4px;
+            position: relative;
+            justify-content: center;
+        }
+        .mine-window > .title-bar .title-icon,
+        .msgbox-window > .title-bar .title-icon {
+            position: absolute;
+            left: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            background: transparent;
+            border: none;
+        }
+        .mine-window > .title-bar .window-controls,
+        .msgbox-window > .title-bar .window-controls {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        .mine-window > .title-bar .win-btn,
+        .msgbox-window > .title-bar .win-btn {
+            cursor: pointer;
+        }
+        .mine-window > .title-bar .win-btn:hover,
+        .msgbox-window > .title-bar .win-btn:hover {
+            background: #ff6a6a;
+            color: #fff;
+        }
+        /* 标题栏图标可点击：打开设置 */
+        #settings-icon {
+            cursor: pointer;
+            border-radius: 2px;
+        }
+        #settings-icon:hover {
+            filter: brightness(1.3) drop-shadow(0 0 2px #fff);
+        }
         
         .window-controls {
             display: flex;
@@ -304,23 +350,6 @@
             color: #0000EE;
         }
         
-        /* 语言切换按钮 */
-        .lang-btn {
-            background: #c0c0c0;
-            border: 1px solid;
-            border-color: #ffffff #808080 #808080 #ffffff;
-            padding: 1px 4px;
-            font-size: 10px;
-            cursor: pointer;
-            margin-left: 5px;
-            font-family: 'Tahoma', sans-serif;
-        }
-        
-        .lang-btn:active {
-            border-color: #808080 #ffffff #ffffff #808080;
-            background: #d4d0c8;
-        }
-
         /* 移动端适配：限制窗口最大宽度 */
         @media (max-width: 600px) {
             .mine-window {
@@ -350,11 +379,6 @@
             box-shadow: 4px 4px 12px rgba(0,0,0,0.5);
             min-width: 280px;
             max-width: 90%;
-        }
-
-        .msgbox-window .title-bar {
-            padding: 4px 8px;
-            margin-bottom: 6px;
         }
 
         .msgbox-content {
@@ -398,10 +422,60 @@
         }
         .msgbox-btn:active { border-color: #808080 #ffffff #ffffff #808080; }
         .msgbox-btn:focus { outline: 1px dotted #000; outline-offset: -4px; }
+
+        /* 设置对话框 */
+        .settings-content {
+            padding: 18px 20px 10px;
+            min-width: 240px;
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 8px 0;
+        }
+        .settings-row-label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #000;
+        }
+        .settings-lang-btns {
+            display: flex;
+            gap: 6px;
+        }
+        .settings-lang-btn {
+            min-width: 56px;
+            padding: 3px 10px;
+            background: #ece9d8;
+            border: 2px solid;
+            border-color: #ffffff #808080 #808080 #ffffff;
+            font-family: 'Tahoma', sans-serif;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .settings-lang-btn:active { border-color: #808080 #ffffff #ffffff #808080; }
+        .settings-lang-btn.active {
+            background: #0a246a;
+            color: #fff;
+            border-color: #808080 #ffffff #ffffff #808080;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body class="loading">
     <div class="mine-window">
+        <!-- XP 风格窗口标题栏 -->
+        <div class="title-bar">
+            <div class="title">
+                <img class="title-icon" id="settings-icon" title="设置 / Settings" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" alt="">
+                <span id="window-title">扫雷</span>
+            </div>
+            <div class="window-controls">
+                <span class="win-btn" id="window-close" title="关闭">✕</span>
+            </div>
+        </div>
+
         <!-- 游戏主区域 -->
         <div class="game-panel">
             <!-- 信息栏：雷数计数器 + 笑脸 + 计时器 -->
@@ -429,7 +503,6 @@
                 <span id="bestTimeDisplay"></span>
                 <div>
                     <span id="gameStatus">就绪</span>
-                    <button class="lang-btn" id="langToggle">中/EN</button>
                 </div>
             </div>
         </div>
@@ -440,6 +513,7 @@
         <div class="msgbox-window">
             <div class="title-bar">
                 <div class="title">
+                    <img class="title-icon" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" alt="">
                     <span>扫雷</span>
                 </div>
                 <div class="window-controls">
@@ -454,10 +528,37 @@
         </div>
     </div>
 
+    <!-- 设置对话框 -->
+    <div id="settings-overlay" class="msgbox-overlay" style="display: none;">
+        <div class="msgbox-window">
+            <div class="title-bar">
+                <div class="title">
+                    <img class="title-icon" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" alt="">
+                    <span id="settings-title">设置</span>
+                </div>
+                <div class="window-controls">
+                    <div class="win-btn" id="settings-close">✕</div>
+                </div>
+            </div>
+            <div class="settings-content">
+                <div class="settings-row">
+                    <span class="settings-row-label" id="settings-lang-label">语言 / Language</span>
+                    <div class="settings-lang-btns">
+                        <button class="settings-lang-btn" data-lang="zh">中文</button>
+                        <button class="settings-lang-btn" data-lang="en">English</button>
+                    </div>
+                </div>
+            </div>
+            <div class="msgbox-buttons">
+                <button class="msgbox-btn" id="settings-ok">确定</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function() {
             // 程序版本
-            const APP_VERSION = "1.0.101";
+            const APP_VERSION = "1.0.103";
             // 语言配置
             const LANG = {
                 zh: {
@@ -478,6 +579,8 @@
                     messages: {
                         confirmRestart: "要重新开始当前难度的游戏吗？",
                         confirmChangeDifficulty: "要切换到 {level} 难度并开始新游戏吗？",
+                        confirmExit: "游戏正在进行，确定要退出吗？",
+                        confirmReturn: "游戏正在进行，确定要返回游戏合集吗？",
                         win: "恭喜胜利！用时 {time} 秒",
                         newRecord: "新纪录！用时 {time} 秒",
                         lose: "砰！你踩雷了！",
@@ -485,13 +588,20 @@
                     },
                     labels: {
                         bestTime: "最佳",
-                        copyright: "XHBL © 2026"
+                        copyright: "XHBL © 2026",
+                        close: "关闭页面",
+                        backToGames: "返回游戏合集"
                     },
                     about: {
                         title: "关于",
                         header: "一款基于JavaScript的经典扫雷游戏",
                         version: `v${APP_VERSION} by XHBL`,
                         email: "newxhbl@hotmail.com"
+                    },
+                    settings: {
+                        title: "设置",
+                        language: "语言",
+                        ok: "确定"
                     }
                 },
                 en: {
@@ -512,6 +622,8 @@
                     messages: {
                         confirmRestart: "Restart the game with current difficulty?",
                         confirmChangeDifficulty: "Switch to {level} difficulty and start a new game?",
+                        confirmExit: "A game is in progress. Are you sure you want to exit?",
+                        confirmReturn: "A game is in progress. Return to the game collection?",
                         win: "Congratulations! Time: {time} seconds",
                         newRecord: "New Record! Time: {time} seconds",
                         lose: "BOOM! You hit a mine!",
@@ -519,13 +631,20 @@
                     },
                     labels: {
                         bestTime: "Best",
-                        copyright: "XHBL © 2026"
+                        copyright: "XHBL © 2026",
+                        close: "Close",
+                        backToGames: "Back to games"
                     },
                     about: {
                         title: "About",
                         header: "A JavaScript-based classic Minesweeper game",
                         version: `v${APP_VERSION} by XHBL`,
                         email: "newxhbl@hotmail.com"
+                    },
+                    settings: {
+                        title: "Settings",
+                        language: "Language",
+                        ok: "OK"
                     }
                 }
             };
@@ -591,7 +710,6 @@
                 gameStatus: document.getElementById('gameStatus'),
                 diffBtns: document.querySelectorAll('.diff-btn'),
                 bestTimeDisplay: document.getElementById('bestTimeDisplay'),
-                langToggle: document.getElementById('langToggle'),
                 aboutLink: document.getElementById('aboutLink'),
                 msgbox: {
                     overlay: document.getElementById('msgbox-overlay'),
@@ -600,6 +718,15 @@
                     buttons: document.getElementById('msgbox-buttons'),
                     closeBtn: document.getElementById('msgbox-close'),
                     title: document.querySelector('#msgbox-overlay .title-bar .title span')
+                },
+                settings: {
+                    overlay: document.getElementById('settings-overlay'),
+                    icon: document.getElementById('settings-icon'),
+                    title: document.getElementById('settings-title'),
+                    langLabel: document.getElementById('settings-lang-label'),
+                    langBtns: document.querySelectorAll('#settings-overlay .settings-lang-btn'),
+                    closeBtn: document.getElementById('settings-close'),
+                    okBtn: document.getElementById('settings-ok')
                 }
             };
 
@@ -661,10 +788,62 @@
                 });
             }
             
+            // 判断是否从统一入口页 xjgames.html 进入（入口链接带 ?from=xjgames）
+            // 独立运行 / 独立安装 PWA 时 URL 无此参数，行为保持为关闭页面
+            function isFromGamesHub() {
+                try {
+                    return new URLSearchParams(window.location.search).get('from') === 'xjgames';
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            // 统一的"返回/关闭"动作：
+            // - 从入口进入 → 返回入口页 xjgames.html
+            // - 独立运行   → 关闭页面
+            function closePage() {
+                if (isFromGamesHub()) {
+                    window.location.href = '../xjgames.html';
+                } else {
+                    window.close();
+                }
+            }
+
+            // 打开设置对话框
+            function showSettings() {
+                DOM.settings.overlay.style.display = 'block';
+                updateSettingsUI();
+            }
+
+            // 关闭设置对话框
+            function hideSettings() {
+                DOM.settings.overlay.style.display = 'none';
+            }
+
+            // 更新设置对话框文本与语言高亮
+            function updateSettingsUI() {
+                const s = DOM.settings;
+                s.title.textContent = t('settings.title');
+                s.langLabel.textContent = t('settings.language');
+                s.okBtn.textContent = t('settings.ok');
+                s.langBtns.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.lang === currentLang);
+                });
+            }
+
             // 更新UI文本
             function updateUI() {
                 // 更新标题
                 document.title = t('title');
+                document.getElementById('window-title').textContent = t('msgboxTitle');
+
+                // 更新关闭按钮提示：从入口进入显示"返回游戏合集"，否则显示"关闭页面"
+                document.getElementById('window-close').title = isFromGamesHub()
+                    ? t('labels.backToGames')
+                    : t('labels.close');
+
+                // 更新设置对话框（若已初始化）
+                if (DOM.settings && DOM.settings.title) updateSettingsUI();
                 
                 // 更新难度按钮
                 DOM.diffBtns.forEach(btn => {
@@ -677,9 +856,6 @@
                 
                 // 更新最佳时间显示
                 updateBestTimeDisplay();
-                
-                // 更新语言切换按钮文本
-                DOM.langToggle.textContent = currentLang === 'zh' ? '中' : 'EN';
             }
             
             // 更新游戏状态文本
@@ -1647,13 +1823,43 @@
                 inputState.touchStartCell = null;
             });
             
-            // 添加语言切换按钮事件
-            DOM.langToggle.addEventListener('click', () => {
-                // 轮流切换语言
-                const newLang = currentLang === 'zh' ? 'en' : 'zh';
-                setLanguage(newLang);
+            // 标题栏关闭按钮：统一"返回/关闭"语义（游戏进行中时先确认）
+            document.getElementById('window-close').addEventListener('click', () => {
+                // 仅在游戏进行中（未结束）时提示
+                if (gameState.gameStarted && !gameState.gameOver) {
+                    showMessageBox({
+                        message: t(isFromGamesHub() ? 'messages.confirmReturn' : 'messages.confirmExit'),
+                        type: 'question',
+                        buttons: 'yes-no',
+                        callback: (result) => {
+                            if (result) closePage();
+                        }
+                    });
+                } else {
+                    closePage();
+                }
             });
-            
+
+            // 标题栏图标：打开设置对话框
+            DOM.settings.icon.addEventListener('click', () => {
+                showSettings();
+            });
+            // 设置对话框关闭
+            DOM.settings.closeBtn.addEventListener('click', hideSettings);
+            DOM.settings.okBtn.addEventListener('click', hideSettings);
+            // 点击遮罩空白处关闭
+            DOM.settings.overlay.addEventListener('click', (e) => {
+                if (e.target === DOM.settings.overlay) hideSettings();
+            });
+            // 设置内语言切换
+            DOM.settings.langBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const lang = btn.dataset.lang;
+                    if (lang !== currentLang) setLanguage(lang);
+                    updateSettingsUI();
+                });
+            });
+
             // 添加关于链接点击事件
             DOM.aboutLink.addEventListener('click', e => {
                 e.preventDefault();

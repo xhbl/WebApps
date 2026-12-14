@@ -52,6 +52,17 @@
   <body class="loading">
     <div id="app">
       <div class="mine-window">
+        <!-- XP 风格窗口标题栏 -->
+        <div class="title-bar">
+          <div class="title">
+            <img class="title-icon" id="settings-icon" title="设置 / Settings" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" alt="">
+            <span id="window-title">扫雷</span>
+          </div>
+          <div class="window-controls">
+            <span class="win-btn" id="window-close" title="关闭">✕</span>
+          </div>
+        </div>
+
         <!-- 游戏主区域 -->
         <div class="game-panel">
             <!-- 信息栏：雷数计数器 + 笑脸 + 计时器 -->
@@ -79,8 +90,6 @@
                 <span id="bestTimeDisplay"></span>
                 <div>
                     <span id="gameStatus">就绪</span>
-                    <button class="lang-btn" id="soundToggle">🔊</button>
-                    <button class="lang-btn" id="langToggle">中/EN</button>
                 </div>
             </div>
         </div>
@@ -91,6 +100,7 @@
         <div class="msgbox-window">
             <div class="title-bar">
                 <div class="title">
+                    <img class="title-icon" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" alt="">
                     <span>扫雷</span>
                 </div>
                 <div class="window-controls">
@@ -102,6 +112,40 @@
                 <div class="msgbox-text" id="msgbox-text"></div>
             </div>
             <div class="msgbox-buttons" id="msgbox-buttons"></div>
+        </div>
+    </div>
+
+    <!-- 设置对话框 -->
+    <div id="settings-overlay" class="msgbox-overlay" style="display: none;">
+        <div class="msgbox-window">
+            <div class="title-bar">
+                <div class="title">
+                    <img class="title-icon" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>" alt="">
+                    <span id="settings-title">设置</span>
+                </div>
+                <div class="window-controls">
+                    <div class="win-btn" id="settings-close">✕</div>
+                </div>
+            </div>
+            <div class="settings-content">
+                <div class="settings-row">
+                    <span class="settings-row-label" id="settings-lang-label">语言 / Language</span>
+                    <div class="settings-lang-btns">
+                        <button class="settings-lang-btn" data-lang="zh">中文</button>
+                        <button class="settings-lang-btn" data-lang="en">English</button>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <span class="settings-row-label" id="settings-sound-label">音效 / Sound</span>
+                    <div class="settings-lang-btns">
+                        <button class="settings-sound-btn" data-sound="on">🔊 开</button>
+                        <button class="settings-sound-btn" data-sound="off">🔇 关</button>
+                    </div>
+                </div>
+            </div>
+            <div class="msgbox-buttons">
+                <button class="msgbox-btn" id="settings-ok">确定</button>
+            </div>
         </div>
     </div>
     </div>

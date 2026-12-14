@@ -76,6 +76,8 @@ const LANG = {
         messages: {
             confirmRestart: "要重新开始当前难度的游戏吗？",
             confirmChangeDifficulty: "要切换到 {level} 难度并开始新游戏吗？",
+            confirmExit: "游戏正在进行，确定要退出吗？",
+            confirmReturn: "游戏正在进行，确定要返回游戏合集吗？",
             win: "恭喜胜利！用时 {time} 秒",
             newRecord: "新纪录！用时 {time} 秒",
             lose: "砰！你踩雷了！",
@@ -83,13 +85,23 @@ const LANG = {
         },
         labels: {
             bestTime: "最佳",
-            copyright: "XHBL © 2026"
+            copyright: "XHBL © 2026",
+            close: "关闭页面",
+            backToGames: "返回游戏合集"
         },
         about: {
             title: "关于",
             header: "一款基于JavaScript的经典扫雷游戏",
             version: `v${packageJson.version} by XHBL`,
             email: "newxhbl@hotmail.com"
+        },
+        settings: {
+            title: "设置",
+            language: "语言",
+            sound: "音效",
+            soundOn: "开",
+            soundOff: "关",
+            ok: "确定"
         }
     },
     en: {
@@ -110,6 +122,8 @@ const LANG = {
         messages: {
             confirmRestart: "Restart the game with current difficulty?",
             confirmChangeDifficulty: "Switch to {level} difficulty and start a new game?",
+            confirmExit: "A game is in progress. Are you sure you want to exit?",
+            confirmReturn: "A game is in progress. Return to the game collection?",
             win: "Congratulations! Time: {time} seconds",
             newRecord: "New Record! Time: {time} seconds",
             lose: "BOOM! You hit a mine!",
@@ -117,13 +131,23 @@ const LANG = {
         },
         labels: {
             bestTime: "Best",
-            copyright: "XHBL © 2026"
+            copyright: "XHBL © 2026",
+            close: "Close",
+            backToGames: "Back to games"
         },
         about: {
             title: "About",
             header: "A JavaScript-based classic Minesweeper game",
             version: `v${packageJson.version} by XHBL`,
             email: "newxhbl@hotmail.com"
+        },
+        settings: {
+            title: "Settings",
+            language: "Language",
+            sound: "Sound",
+            soundOn: "On",
+            soundOff: "Off",
+            ok: "OK"
         }
     }
 };
@@ -192,8 +216,8 @@ const DOM = {
     gameStatus: document.getElementById('gameStatus'),
     diffBtns: document.querySelectorAll('.diff-btn'),
     bestTimeDisplay: document.getElementById('bestTimeDisplay'),
-    langToggle: document.getElementById('langToggle'),
     aboutLink: document.getElementById('aboutLink'),
+    windowClose: document.getElementById('window-close'),
     msgbox: {
         overlay: document.getElementById('msgbox-overlay'),
         icon: document.getElementById('msgbox-icon'),
@@ -201,6 +225,17 @@ const DOM = {
         buttons: document.getElementById('msgbox-buttons'),
         closeBtn: document.getElementById('msgbox-close'),
         title: document.querySelector('#msgbox-overlay .title-bar .title span')
+    },
+    settings: {
+        overlay: document.getElementById('settings-overlay'),
+        icon: document.getElementById('settings-icon'),
+        title: document.getElementById('settings-title'),
+        langLabel: document.getElementById('settings-lang-label'),
+        langBtns: document.querySelectorAll('#settings-overlay .settings-lang-btn'),
+        soundLabel: document.getElementById('settings-sound-label'),
+        soundBtns: document.querySelectorAll('#settings-overlay .settings-sound-btn'),
+        closeBtn: document.getElementById('settings-close'),
+        okBtn: document.getElementById('settings-ok')
     }
 };
 
@@ -269,10 +304,73 @@ function showAbout() {
     });
 }
 
+// 判断是否从统一入口页 xjgames.html 进入（入口链接带 ?from=xjgames）
+// 独立运行 / 独立安装 PWA 时 URL 无此参数，行为保持为关闭页面
+function isFromGamesHub() {
+    try {
+        return new URLSearchParams(window.location.search).get('from') === 'xjgames';
+    } catch (e) {
+        return false;
+    }
+}
+
+// 统一的"返回/关闭"动作：
+// - 从入口进入 → 返回入口页 xjgames.html
+// - 独立运行   → 关闭页面
+function closePage() {
+    if (isFromGamesHub()) {
+        window.location.href = '../xjgames.html';
+    } else {
+        window.close();
+    }
+}
+
+// 打开设置对话框
+function showSettings() {
+    DOM.settings.overlay.style.display = 'block';
+    updateSettingsUI();
+}
+
+// 关闭设置对话框
+function hideSettings() {
+    DOM.settings.overlay.style.display = 'none';
+}
+
+// 更新设置对话框文本与语言/音效高亮
+function updateSettingsUI() {
+    const s = DOM.settings;
+    s.title.textContent = t('settings.title');
+    s.langLabel.textContent = t('settings.language');
+    s.okBtn.textContent = t('settings.ok');
+    s.soundLabel.textContent = t('settings.sound');
+    s.langBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+    });
+    s.soundBtns.forEach(btn => {
+        btn.textContent = btn.dataset.sound === 'on'
+            ? `🔊 ${t('settings.soundOn')}`
+            : `🔇 ${t('settings.soundOff')}`;
+        btn.classList.toggle('active',
+            (btn.dataset.sound === 'on') === soundManager.enabled);
+    });
+}
+
 // 更新UI文本
 function updateUI() {
     // 更新标题
     document.title = t('title');
+
+    // 更新主窗口标题与关闭按钮提示
+    const windowTitle = document.getElementById('window-title');
+    if (windowTitle) windowTitle.textContent = t('msgboxTitle');
+    if (DOM.windowClose) {
+        DOM.windowClose.title = isFromGamesHub()
+            ? t('labels.backToGames')
+            : t('labels.close');
+    }
+
+    // 更新设置对话框（若已初始化）
+    if (DOM.settings && DOM.settings.title) updateSettingsUI();
     
     // 更新难度按钮
     DOM.diffBtns.forEach(btn => {
@@ -285,9 +383,6 @@ function updateUI() {
     
     // 更新最佳时间显示
     updateBestTimeDisplay();
-    
-    // 更新语言切换按钮文本
-    DOM.langToggle.textContent = currentLang === 'zh' ? '中' : 'EN';
 }
 
 // 更新游戏状态文本
@@ -1381,20 +1476,45 @@ DOM.board.addEventListener('touchcancel', () => {
     inputState.touchStartCell = null;
 });
 
-// 添加语言切换按钮事件
-DOM.langToggle.addEventListener('click', () => {
-    // 轮流切换语言
-    const newLang = currentLang === 'zh' ? 'en' : 'zh';
-    setLanguage(newLang);
+// 设置对话框：图标打开、✕/确定/遮罩关闭、语言与音效切换
+if (DOM.settings.icon) DOM.settings.icon.addEventListener('click', showSettings);
+if (DOM.settings.closeBtn) DOM.settings.closeBtn.addEventListener('click', hideSettings);
+if (DOM.settings.okBtn) DOM.settings.okBtn.addEventListener('click', hideSettings);
+if (DOM.settings.overlay) {
+    DOM.settings.overlay.addEventListener('click', (e) => {
+        if (e.target === DOM.settings.overlay) hideSettings();
+    });
+}
+DOM.settings.langBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const lang = btn.dataset.lang;
+        if (lang !== currentLang) setLanguage(lang);
+        updateSettingsUI();
+    });
+});
+DOM.settings.soundBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const enable = btn.dataset.sound === 'on';
+        if (enable !== soundManager.enabled) soundManager.toggle();
+        updateSettingsUI();
+    });
 });
 
-// 添加音效开关按钮事件
-const soundToggle = document.getElementById('soundToggle');
-if (soundToggle) {
-    soundToggle.textContent = soundManager.enabled ? '🔊' : '🔇';
-    soundToggle.addEventListener('click', () => {
-        const enabled = soundManager.toggle();
-        soundToggle.textContent = enabled ? '🔊' : '🔇';
+// 标题栏 X 按钮：统一"返回/关闭"语义（游戏进行中时先确认）
+if (DOM.windowClose) {
+    DOM.windowClose.addEventListener('click', () => {
+        if (gameState.gameStarted && !gameState.gameOver) {
+            showMessageBox({
+                message: t(isFromGamesHub() ? 'messages.confirmReturn' : 'messages.confirmExit'),
+                type: 'question',
+                buttons: 'yes-no',
+                callback: (result) => {
+                    if (result) closePage();
+                }
+            });
+        } else {
+            closePage();
+        }
     });
 }
 

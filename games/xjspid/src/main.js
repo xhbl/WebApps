@@ -128,6 +128,18 @@ import winUrl from '@common/audio/pka_win.mp3'
             confirmNewGameMessage: "游戏正在进行，要开始新的一局吗？",
             replayCurrentGame: "重玩本局",
             ok: "确定", cancel: "取消", yes: "是", no: "否", close: "关闭",
+            closePage: "关闭页面",
+            backToGames: "返回游戏合集",
+            confirmExit: "游戏正在进行，确定要退出吗？",
+            confirmReturn: "游戏正在进行，确定要返回游戏合集吗？",
+            settings: {
+                title: "设置",
+                language: "语言",
+                sound: "音效",
+                soundOn: "开",
+                soundOff: "关",
+                ok: "确定"
+            },
             winTitle: "游戏胜利",
             winMessage: "恭喜你获胜了！",
             winTime: "用时",
@@ -176,6 +188,18 @@ import winUrl from '@common/audio/pka_win.mp3'
             confirmNewGameMessage: "A game is in progress. Start a new game?",
             replayCurrentGame: "Replay this game",
             ok: "OK", cancel: "Cancel", yes: "Yes", no: "No", close: "Close",
+            closePage: "Close page",
+            backToGames: "Back to games",
+            confirmExit: "A game is in progress. Are you sure you want to exit?",
+            confirmReturn: "A game is in progress. Return to the game collection?",
+            settings: {
+                title: "Settings",
+                language: "Language",
+                sound: "Sound",
+                soundOn: "On",
+                soundOff: "Off",
+                ok: "OK"
+            },
             winTitle: "Game Won",
             winMessage: "You Win!",
             winTime: "Time",
@@ -214,6 +238,53 @@ import winUrl from '@common/audio/pka_win.mp3'
     const STORAGE_KEY = 'xjspid-savegame';
     const STATS_KEY = 'xjspid-stats';
     const LANG_KEY = 'xjspid-lang';
+
+    function setLanguage(lang) {
+        currentLang = lang;
+        localStorage.setItem(LANG_KEY, lang);
+        updateUIText();
+    }
+
+    // 判断是否从统一入口页 xjgames.html 进入（入口链接带 ?from=xjgames）
+    function isFromGamesHub() {
+        try { return new URLSearchParams(window.location.search).get('from') === 'xjgames'; }
+        catch (e) { return false; }
+    }
+
+    // 统一的"返回/关闭"动作：入口进入→返回入口页；独立运行→关闭页面
+    function closePage() {
+        if (isFromGamesHub()) window.location.href = '../xjgames.html';
+        else window.close();
+    }
+
+    const settingsOverlay = document.getElementById('settings-overlay');
+    const settingsEl = {
+        title: document.getElementById('settings-title'),
+        langLabel: document.getElementById('settings-lang-label'),
+        soundLabel: document.getElementById("settings-sound-label"),
+        okBtn: document.getElementById('settings-ok'),
+        closeBtn: document.getElementById('settings-close'),
+        icon: document.getElementById('settings-icon'),
+        langBtns: document.querySelectorAll('#settings-overlay .settings-lang-btn[data-lang]'),
+        soundBtns: document.querySelectorAll("#settings-overlay .settings-sound-btn")
+    };
+
+    function showSettings() { settingsOverlay.style.display = 'block'; updateSettingsUI(); }
+    function hideSettings() { settingsOverlay.style.display = 'none'; }
+
+    function updateSettingsUI() {
+        if (!settingsEl || !settingsEl.title) return;
+        settingsEl.title.textContent = t('settings.title');
+        settingsEl.langLabel.textContent = t('settings.language');
+        settingsEl.okBtn.textContent = t('settings.ok');
+        settingsEl.soundLabel.textContent = t('settings.sound');
+        settingsEl.langBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.lang === currentLang));
+        settingsEl.soundBtns.forEach(btn => {
+            btn.textContent = btn.dataset.sound === 'on'
+                ? `🔊 ${t('settings.soundOn')}` : `🔇 ${t('settings.soundOff')}`;
+            btn.classList.toggle('active', (btn.dataset.sound === 'on') === soundManager.enabled);
+        });
+    }
     const SETTINGS_KEY = 'xjspid-settings';
 
     let currentLang = localStorage.getItem(LANG_KEY) || (navigator.language.includes('zh') ? 'zh' : 'en');
@@ -224,7 +295,10 @@ import winUrl from '@common/audio/pka_win.mp3'
     function updateUIText() {
         document.title = t('title');
         document.getElementById('game-title').textContent = t('headerTitle');
-        document.getElementById('langToggle').textContent = currentLang === 'zh' ? '中' : 'EN';
+        // X 按钮提示：从入口进入显示"返回游戏合集"，否则"关闭页面"
+        document.getElementById('window-close').title = isFromGamesHub() ? t('backToGames') : t('closePage');
+        // 设置对话框文本与高亮
+        if (typeof updateSettingsUI === 'function') updateSettingsUI();
         document.getElementById('stats-btn').textContent = t('buttons.stats');
         document.getElementById('options-btn').textContent = t('buttons.options');
         document.getElementById('new-game-btn').textContent = t('buttons.new');
@@ -1867,12 +1941,41 @@ import winUrl from '@common/audio/pka_win.mp3'
         soundManager.play('undo'); 
     };
     document.getElementById('aboutLink').onclick = (e) => { e.preventDefault(); clearHint(); showAbout(); };
-    document.getElementById('langToggle').onclick = () => {
+    // 标题栏 X 按钮：统一"返回/关闭"语义（游戏进行中时先确认）
+    document.getElementById('window-close').onclick = () => {
         clearHint();
-        currentLang = currentLang==='zh'?'en':'zh';
-        localStorage.setItem(LANG_KEY, currentLang);
-        updateUIText();
+        if (game.hasMoved && !game.isWon) {
+            showMessageBox({
+                message: t(isFromGamesHub() ? 'confirmReturn' : 'confirmExit'),
+                type: 'question',
+                buttons: 'yes-no',
+                callback: (result) => { if (result.confirmed) closePage(); }
+            });
+        } else {
+            closePage();
+        }
     };
+
+    // 标题栏图标：打开设置对话框
+    settingsEl.icon.addEventListener('click', () => { clearHint(); showSettings(); });
+    settingsEl.closeBtn.addEventListener('click', hideSettings);
+    settingsEl.okBtn.addEventListener('click', hideSettings);
+    settingsOverlay.addEventListener('click', (e) => { if (e.target === settingsOverlay) hideSettings(); });
+    settingsEl.langBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            if (lang !== currentLang) setLanguage(lang);
+            updateSettingsUI();
+        });
+    });
+    settingsEl.soundBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const enable = btn.dataset.sound === 'on';
+            if (enable !== soundManager.enabled) soundManager.toggle();
+            updateSettingsUI();
+        });
+    });
+
     document.getElementById('hint-btn').onclick = () => {
         if (currentHints.length === 0) {
             currentHints = game.getHints();
@@ -2284,15 +2387,5 @@ import winUrl from '@common/audio/pka_win.mp3'
 
     // 初始化
     loadGame();
-
-    // 音效开关按钮
-    const soundToggle = document.getElementById('soundToggle');
-    if (soundToggle) {
-        soundToggle.textContent = soundManager.enabled ? '🔊' : '🔇';
-        soundToggle.onclick = () => {
-            const enabled = soundManager.toggle();
-            soundToggle.textContent = enabled ? '🔊' : '🔇';
-        };
-    }
 
 })();

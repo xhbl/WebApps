@@ -29,12 +29,11 @@
       <div class="page-container">
           <div class="top-info">
               <div style="flex: 1; display: flex; align-items: center;">
-                  <img src="./xjspid.png" style="height: 20px; width: 20px;">
+                  <img id="settings-icon" title="设置 / Settings" src="./xjspid.png" style="height: 20px; width: 20px;">
               </div>
               <span id="game-title">蜘蛛纸牌</span>
               <div style="flex: 1; text-align: right;">
-                  <button class="lang-btn" id="soundToggle">🔊</button>
-                  <button class="lang-btn" id="langToggle">中</button>
+                  <span class="win-btn" id="window-close" title="关闭">✕</span>
               </div>
           </div>
 
@@ -76,6 +75,7 @@
           <div class="msgbox-window">
               <div class="title-bar">
                   <div class="title">
+                      <img class="title-icon" src="./xjspid.png" alt="">
                       <span>蜘蛛纸牌</span>
                   </div>
                   <div class="window-controls">
@@ -87,6 +87,37 @@
                   <div class="msgbox-text" id="msgbox-text"></div>
               </div>
               <div class="msgbox-buttons" id="msgbox-buttons"></div>
+          </div>
+      </div>
+
+
+      <!-- 设置对话框（语言 + 音效，与扫雷 vite 版一致） -->
+      <div id="settings-overlay" class="msgbox-overlay" style="display: none;">
+          <div class="msgbox-window">
+              <div class="title-bar">
+                  <div class="title">
+                      <img class="title-icon" src="./xjspid.png" alt="">
+                      <span id="settings-title">设置</span>
+                  </div>
+                  <div class="window-controls"><div class="win-btn" id="settings-close">✕</div></div>
+              </div>
+              <div class="settings-content">
+                  <div class="settings-row">
+                      <span class="settings-row-label" id="settings-lang-label">语言</span>
+                      <div class="settings-lang-btns">
+                          <button class="settings-lang-btn" data-lang="zh">中文</button>
+                          <button class="settings-lang-btn" data-lang="en">English</button>
+                      </div>
+                  </div>
+                  <div class="settings-row">
+                      <span class="settings-row-label" id="settings-sound-label">音效</span>
+                      <div class="settings-lang-btns">
+                          <button class="settings-lang-btn settings-sound-btn" data-sound="on">🔊 开</button>
+                          <button class="settings-lang-btn settings-sound-btn" data-sound="off">🔇 关</button>
+                      </div>
+                  </div>
+              </div>
+              <div class="msgbox-buttons"><button class="msgbox-btn" id="settings-ok">确定</button></div>
           </div>
       </div>
 
