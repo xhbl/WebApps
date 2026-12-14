@@ -4,14 +4,24 @@ Deploy xjswpr PWA build to MSV server share.
 
 .DESCRIPTION
 This script performs:
-1. Bump version
+1. Bump version (only when -Bump is specified)
 2. Build the project
-3. Deploy to target
+3. Deploy to target (including the single-file HTML)
+
+.PARAMETER Bump
+If specified, bump the version before building. By default the version is left unchanged.
 
 .EXAMPLE
 .\xjswpr_deploy.ps1
-Full build and deployment.
+Build and deploy without bumping the version.
+
+.EXAMPLE
+.\xjswpr_deploy.ps1 -Bump
+Bump the version, then build and deploy.
 #>
+param(
+    [switch]$Bump
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -19,6 +29,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = $PSScriptRoot
 $DistPath = Join-Path $ProjectRoot "dist"
 $TargetRoot = "\\MSV\web\games\xjswpr"
+$SingleHtml = Join-Path $ProjectRoot "xjswpr.html"
 
 # Output functions
 function Write-Step($Message) {
@@ -31,6 +42,10 @@ function Write-Success($Message) {
 
 function Write-Error($Message) {
     Write-Host "x $Message" -ForegroundColor Red
+}
+
+function Write-Warning($Message) {
+    Write-Host $Message -ForegroundColor Yellow
 }
 
 # Execute npm command
@@ -70,11 +85,23 @@ function Deploy-ToTarget {
         Copy-Item -Path $item.FullName -Destination $dest -Recurse -Force
     }
     Write-Success "Files copied successfully."
+
+    if (Test-Path $SingleHtml) {
+        Write-Step "Copying single-file HTML next to index.html..."
+        Copy-Item -Path $SingleHtml -Destination (Join-Path $TargetRoot "xjswpr.html") -Force
+        Write-Success "Single-file HTML copied."
+    } else {
+        Write-Warning "Single-file HTML not found, skipped: $SingleHtml"
+    }
 }
 
 # Main process
 try {
-    Invoke-NpmCommand "bump:version" "Bumping version"
+    if ($Bump) {
+        Invoke-NpmCommand "bump:version" "Bumping version"
+    } else {
+        Write-Step "Skipping version bump (use -Bump to bump)"
+    }
     Invoke-NpmCommand "build:pwa" "Building project"
     Deploy-ToTarget
 

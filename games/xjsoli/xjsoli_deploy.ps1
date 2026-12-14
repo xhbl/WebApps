@@ -4,10 +4,10 @@ Deploy xjsoli PWA build to MSV server share.
 
 .DESCRIPTION
 This script performs:
-1. Bump version
+1. Bump version (only when -Bump is specified)
 2. Backup and replace SVG files
 3. Build the project (1st pass)
-4. Deploy to target
+4. Deploy to target (including the single-file HTML)
 5. Restore original SVG files
 6. Build the project (2nd pass)
 
@@ -17,16 +17,24 @@ If specified, skip SVG replacement steps (2,3,5,6), only run:
 2. Build the project
 3. Deploy to target
 
+.PARAMETER Bump
+If specified, bump the version before building. By default the version is left unchanged.
+
 .EXAMPLE
 .\xjsoli_deploy.ps1
-Full build and deployment.
+Full build and deployment without bumping the version.
+
+.EXAMPLE
+.\xjsoli_deploy.ps1 -Bump
+Bump the version, then full build and deployment.
 
 .EXAMPLE
 .\xjsoli_deploy.ps1 -Raw
 Build and deploy without SVG replacement.
 #>
 param(
-    [switch]$Raw
+    [switch]$Raw,
+    [switch]$Bump
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,6 +43,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = $PSScriptRoot
 $DistPath = Join-Path $ProjectRoot "dist"
 $TargetRoot = "\\MSV\web\games\xjsoli"
+$SingleHtml = Join-Path $ProjectRoot "xjsoli.html"
 $ImagePathSrc = Join-Path $ProjectRoot "..\res\images"
 $ImagePathDst = Join-Path $ProjectRoot "..\common\images"
 $BackupPath = Join-Path $ProjectRoot ".deploy_backup"
@@ -163,11 +172,23 @@ function Deploy-ToTarget {
         Copy-Item -Path $item.FullName -Destination $dest -Recurse -Force
     }
     Write-Success "Files copied successfully."
+
+    if (Test-Path $SingleHtml) {
+        Write-Step "Copying single-file HTML next to index.html..."
+        Copy-Item -Path $SingleHtml -Destination (Join-Path $TargetRoot "xjsoli.html") -Force
+        Write-Success "Single-file HTML copied."
+    } else {
+        Write-Warning "Single-file HTML not found, skipped: $SingleHtml"
+    }
 }
 
 # Main process
 try {
-    Invoke-NpmCommand "bump:version" "Bumping version"
+    if ($Bump) {
+        Invoke-NpmCommand "bump:version" "Bumping version"
+    } else {
+        Write-Step "Skipping version bump (use -Bump to bump)"
+    }
 
     if (-not $Raw) {
         Backup-SvgFiles
