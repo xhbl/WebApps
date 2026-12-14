@@ -1,42 +1,54 @@
 <#
 .SYNOPSIS
-Build the XJ Games merged PWA and optionally deploy it to the MSV server share.
+Build the XJ Games merged PWA and optionally deploy it and/or the four games.
 
 .DESCRIPTION
 This script performs:
 1. Bump version (only when -Bump is specified)
-2. Rebuild all four games (only when -BuildGames is specified), by invoking
-   each game's own build script
+2. Rebuild all four games (when -BuildGames or -DeployGames is specified), by
+   invoking each game's own build script; -Deploy is forwarded only with
+   -DeployGames
 3. Build the merged PWA (aggregating the already-built dist of each game)
-4. Deploy to the target directory (only when -Deploy is specified)
+4. Deploy the merged hub to the target directory (only when -Deploy is specified)
+
+-BuildGames and -DeployGames are mutually exclusive. Both rebuild the games, but
+only -DeployGames passes -Deploy to each game's build script so the standalone
+games are deployed to their own target directories as well. Deployment of the
+merged hub is always controlled by -Deploy, independently of the game switches.
 
 By default only the hub page is built, reading the existing dist/ of each game.
-If game sources have changed, specify -BuildGames to rebuild each game first via
-its own build script. The standalone games are never deployed here: -Deploy
-applies only to the merged hub build. -Rep and -Bump are forwarded to the game
-build scripts: -Rep enables SVG card-face replacement (xjswpr has none and
-ignores it), and -Bump bumps each game's version in addition to the hub version.
-If a game's dist is missing, the aggregate plugin will fail; if it exists but is
-stale (without -BuildGames), outdated game assets will be built into the hub.
-By default games build with source common/images card faces; pass -Rep to use
-the fam SVG variants from res/images, as the standalone deployment does.
+If game sources have changed, specify -BuildGames (build games only) or
+-DeployGames (build and deploy games). -Rep and -Bump are forwarded to the game
+build scripts in both cases: -Rep enables SVG card-face replacement (xjswpr has
+none and ignores it), and -Bump bumps each game's version in addition to the hub
+version. If a game's dist is missing, the aggregate plugin will fail; if it exists
+but is stale (with neither game switch), outdated game assets will be built into
+the hub. By default games build with source common/images card faces; pass -Rep
+to use the fam SVG variants from res/images, as the standalone deployment does.
 
 .PARAMETER Bump
-If specified, bump the hub version before building; when -BuildGames is also
+If specified, bump the hub version before building; when a game switch is also
 specified, this is forwarded to each game's build script to bump its version too.
 
 .PARAMETER BuildGames
 If specified, rebuild the dist of all four games first by invoking each game's
-build script, then build the merged PWA. By default games are not rebuilt.
+build script without -Deploy (build only). Mutually exclusive with -DeployGames.
+
+.PARAMETER DeployGames
+If specified, rebuild the dist of all four games and pass -Deploy to each game's
+build script, so each standalone game is built and deployed to its own target
+directory. Mutually exclusive with -BuildGames. The merged hub is deployed only
+when -Deploy is also specified.
 
 .PARAMETER Deploy
 If specified, deploy the merged PWA build to the target directory after building.
-By default deployment is skipped.
+By default deployment of the hub is skipped.
 
 .PARAMETER Rep
-Forwarded to each game's build script when -BuildGames is specified, enabling
-SVG card-face replacement before building. Has no effect without -BuildGames.
-xjswpr has no SVG assets and ignores this switch.
+Forwarded to each game's build script when -BuildGames or -DeployGames is
+specified, enabling SVG card-face replacement before building. Has no effect
+when neither game switch is specified. xjswpr has no SVG assets and ignores this
+switch.
 
 .EXAMPLE
 .\xjgames_build.ps1
@@ -53,10 +65,20 @@ Bump the version, rebuild all four games (raw), then build and deploy the hub.
 .EXAMPLE
 .\xjgames_build.ps1 -BuildGames -Rep -Deploy
 Rebuild all four games with SVG replacement, then build and deploy the hub.
+
+.EXAMPLE
+.\xjgames_build.ps1 -DeployGames
+Rebuild and deploy all four standalone games, then build the hub without
+deploying it.
+
+.EXAMPLE
+.\xjgames_build.ps1 -Bump -DeployGames -Deploy
+Bump all versions, rebuild and deploy each game, then build and deploy the hub.
 #>
 param(
     [switch]$Bump,
     [switch]$BuildGames,
+    [switch]$DeployGames,
     [switch]$Deploy,
     [switch]$Rep
 )
@@ -134,18 +156,22 @@ function Deploy-ToTarget {
 }
 
 try {
+    if ($BuildGames -and $DeployGames) {
+        throw "-BuildGames and -DeployGames are mutually exclusive; specify only one."
+    }
+
     if ($Bump) {
         Invoke-NpmCommand "bump:version" $ProjectRoot "Bumping version"
     } else {
         Write-Step "Skipping version bump (use -Bump to bump)"
     }
 
-    if ($BuildGames) {
-        # Invoke each game's own build script (no -Deploy forwarded, so only the
-        # merged hub is deployed here). A separate PowerShell process isolates
-        # each script's exit code and keeps Push-Location / $ErrorActionPreference
-        # state out of the parent script. -Bump and -Rep are forwarded; xjswpr
-        # has no -Rep switch, so skip it there.
+    if ($BuildGames -or $DeployGames) {
+        # Invoke each game's own build script. -Deploy is forwarded only with
+        # -DeployGames, so -BuildGames never touches the standalone game targets.
+        # A separate PowerShell process isolates each script's exit code and
+        # keeps Push-Location / $ErrorActionPreference out of the parent script.
+        # -Bump and -Rep are forwarded; xjswpr has no -Rep switch, so skip it.
         $GamesRoot = Split-Path $ProjectRoot -Parent
         foreach ($game in @('xjswpr', 'xjfcel', 'xjsoli', 'xjspid')) {
             $gameDir = Join-Path $GamesRoot $game
@@ -157,16 +183,19 @@ try {
             $buildArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $buildScript)
             if ($Bump) { $buildArgs += '-Bump' }
             if ($Rep -and $game -ne 'xjswpr') { $buildArgs += '-Rep' }
+            if ($DeployGames) { $buildArgs += '-Deploy' }
 
-            Write-Step "Building game $game via $buildScript..."
+            $verb = 'built'
+            if ($DeployGames) { $verb = 'built and deployed' }
+            Write-Step "Processing game $game via $buildScript..."
             & powershell.exe @buildArgs
             if ($LASTEXITCODE -ne 0) {
                 throw "Game $game build script failed with exit code $LASTEXITCODE"
             }
-            Write-Success "Game $game build completed."
+            Write-Success "Game $game $verb."
         }
     } else {
-        Write-Step "Skipping game builds (use -BuildGames to rebuild games)"
+        Write-Step "Skipping game builds (use -BuildGames or -DeployGames to rebuild games)"
     }
 
     # Pre-clear dist with .NET to avoid the bulk-delete hook triggered by Vite's emptyOutDir

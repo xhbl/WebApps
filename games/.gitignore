@@ -1,5 +1,6 @@
 /*
 !/.gitignore
+!/bump-version.mjs
 !/common/
 !/xjfcel/
 !/xjsoli/

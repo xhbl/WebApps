@@ -271,7 +271,7 @@ main { width: 100%; max-width: 880px; }
 .msgbox-btn:focus { outline: 1px dotted #000; outline-offset: -4px; }
 
 @media (max-width: 600px) {
-  body { padding: 1.25rem 0.6rem 1.5rem; }
+  body { padding: 1.25rem 0.6rem 0; }
   header { margin-bottom: 1rem; }
   .lang-toggle { font-size: 0.7rem; padding: 0.28rem 0.4rem; gap: 0.08rem; }
   .lang-toggle svg { width: 11px; height: 11px; }

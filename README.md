@@ -11,6 +11,7 @@ All applications in this project are designed to be cross-platform and accessibl
 | App Name | Description | Tech Stack |
 |-----------|-------------|----------------|
 | [vnbook](vnbook) | A vocabulary notebook for word logging and review | Vue3 / PHP |
+| [xjgames](games/xjgames) | A unified entry for the four classic JavaScript games | JavaScript |
 | [xjswpr](games/xjswpr) | A JavaScript-based classic Minesweeper game | JavaScript |
 | [xjfcel](games/xjfcel) | A JavaScript-based classic FreeCell game | JavaScript |
 | [xjsoli](games/xjsoli) | A JavaScript-based classic Solitaire game | JavaScript |
