@@ -332,7 +332,7 @@ function isFromGamesHub() {
 // - 独立运行   → 关闭页面
 function closePage() {
     if (isFromGamesHub()) {
-        window.location.href = '../xjgames.html';
+        window.location.href = '../xjgames/xjgames.html';
     } else {
         window.close();
     }

@@ -267,7 +267,7 @@ import winUrl from '@common/audio/pka_win.mp3'
 
     // 统一的"返回/关闭"动作：入口进入→返回入口页；独立运行→关闭页面
     function closePage() {
-        if (isFromGamesHub()) window.location.href = '../xjgames.html';
+        if (isFromGamesHub()) window.location.href = '../xjgames/xjgames.html';
         else window.close();
     }
 
