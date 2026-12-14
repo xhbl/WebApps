@@ -216,10 +216,24 @@ import winUrl from '@common/audio/pka_win.mp3'
     const STORAGE_KEY = 'xjsoli-savegame';
     const STATS_KEY = 'xjsoli-stats';
     const LANG_KEY = 'xjsoli-lang';
+
+    // ===== 统一语言：入口模式用全局键 xjgames-lang，独立模式用私有键 =====
+    const GLOBAL_LANG_KEY = 'xjgames-lang';
+    function getLangKey() {
+        return isFromGamesHub() ? GLOBAL_LANG_KEY : LANG_KEY;
+    }
+    window.addEventListener('storage', function (e) {
+        if (e.key === GLOBAL_LANG_KEY && isFromGamesHub()
+            && (e.newValue === 'zh' || e.newValue === 'en') && e.newValue !== currentLang) {
+            setLanguage(e.newValue);
+        }
+    });
+    // ===== 统一语言 end =====
+
     const SETTINGS_KEY = 'xjsoli-settings';
 
     function detectLanguage() {
-        const stored = localStorage.getItem(LANG_KEY);
+        const stored = localStorage.getItem(getLangKey());
         if (stored) return stored;
         const browserLang = navigator.language || navigator.userLanguage || '';
         return browserLang.includes('zh') ? 'zh' : 'en';
@@ -247,7 +261,7 @@ import winUrl from '@common/audio/pka_win.mp3'
 
     function setLanguage(lang) {
         currentLang = lang;
-        localStorage.setItem(LANG_KEY, lang);
+        localStorage.setItem(getLangKey(), lang);
         updateUIText();
     }
 

@@ -239,9 +239,23 @@ import winUrl from '@common/audio/pka_win.mp3'
     const STATS_KEY = 'xjspid-stats';
     const LANG_KEY = 'xjspid-lang';
 
+    // ===== 统一语言：入口模式用全局键 xjgames-lang，独立模式用私有键 =====
+    const GLOBAL_LANG_KEY = 'xjgames-lang';
+    function getLangKey() {
+        return isFromGamesHub() ? GLOBAL_LANG_KEY : LANG_KEY;
+    }
+    window.addEventListener('storage', function (e) {
+        if (e.key === GLOBAL_LANG_KEY && isFromGamesHub()
+            && (e.newValue === 'zh' || e.newValue === 'en') && e.newValue !== currentLang) {
+            setLanguage(e.newValue);
+        }
+    });
+    // ===== 统一语言 end =====
+
+
     function setLanguage(lang) {
         currentLang = lang;
-        localStorage.setItem(LANG_KEY, lang);
+        localStorage.setItem(getLangKey(), lang);
         updateUIText();
     }
 
@@ -287,7 +301,7 @@ import winUrl from '@common/audio/pka_win.mp3'
     }
     const SETTINGS_KEY = 'xjspid-settings';
 
-    let currentLang = localStorage.getItem(LANG_KEY) || (navigator.language.includes('zh') ? 'zh' : 'en');
+    let currentLang = localStorage.getItem(getLangKey()) || (navigator.language.includes('zh') ? 'zh' : 'en');
     function t(key) {
         return key.split('.').reduce((o, k) => o && o[k], LANG[currentLang]) || key;
     }

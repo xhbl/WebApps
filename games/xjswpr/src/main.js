@@ -239,9 +239,22 @@ const DOM = {
     }
 };
 
+
+// ===== 统一语言：入口模式用全局键 xjgames-lang，独立模式用私有键 =====
+const GLOBAL_LANG_KEY = 'xjgames-lang';
+function getLangKey() {
+    return isFromGamesHub() ? GLOBAL_LANG_KEY : CONSTANTS.LANG_KEY;
+}
+window.addEventListener('storage', function (e) {
+    if (e.key === GLOBAL_LANG_KEY && isFromGamesHub()
+        && (e.newValue === 'zh' || e.newValue === 'en') && e.newValue !== currentLang) {
+        setLanguage(e.newValue);
+    }
+});
+// ===== 统一语言 end =====
 // 检测浏览器语言，有中文匹配则默认使用中文，否则使用英文
 function detectBrowserLanguage() {
-    const storedLang = localStorage.getItem(CONSTANTS.LANG_KEY);
+    const storedLang = localStorage.getItem(getLangKey());
     if (storedLang) return storedLang;
     
     const browserLang = navigator.language || navigator.userLanguage;
@@ -279,7 +292,7 @@ function t(key, params = {}) {
 // 切换语言
 function setLanguage(lang) {
     currentLang = lang;
-    localStorage.setItem(CONSTANTS.LANG_KEY, lang);
+    localStorage.setItem(getLangKey(), lang);
     
     // 更新manifest链接
     const existingManifest = document.querySelector('link[rel="manifest"]');
