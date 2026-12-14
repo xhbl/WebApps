@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>XJGames · 经典游戏合集</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0E5C2B" />
+    <link rel="icon" type="image/png" href="./xjgames.png" />
+    <link rel="apple-touch-icon" href="./xjgames.png" />
+    <script>
+      function detectBrowserLanguage() {
+        var stored = localStorage.getItem('xjgames-lang');
+        if (stored === 'zh' || stored === 'en') return stored;
+        return (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+      }
+      var lang = detectBrowserLanguage();
+      var manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = './manifest.' + lang + '.webmanifest';
+      document.head.appendChild(manifestLink);
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="title-block">
+        <h1 class="brand">XJ <span data-i18n="brand">Games</span></h1>
+        <p class="tagline" data-i18n="tagline">经典纸牌与益智游戏合集</p>
+      </div>
+      <button type="button" class="lang-toggle" id="langToggle"
+              aria-label="切换语言 / Switch language" title="切换语言 / Switch language">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M3 12h18"></path>
+          <path d="M12 3c2.6 2.7 4 5.7 4 9s-1.4 6.3-4 9c-2.6-2.7-4-5.7-4-9s1.4-6.3 4-9z"></path>
+        </svg>
+        <span class="lang-toggle-label" id="langToggleLabel">中</span>
+      </button>
+    </header>
+
+    <main>
+      <div class="grid" id="gameGrid">
+        <a class="card" href="./games/xjswpr/index.html" data-card="swpr">
+          <div class="thumb"><img src="./games/xjswpr/xjswpr-512.png" width="76" height="76"></div>
+          <div class="meta">
+            <h2 data-i18n="swpr.name">扫雷</h2>
+            <p class="desc" data-i18n="swpr.desc">数字推理，避开地雷的经典益智</p>
+          </div>
+        </a>
+
+        <a class="card" href="./games/xjfcel/index.html" data-card="fcel">
+          <div class="thumb"><img src="./games/xjfcel/xjfcel-512.png" width="76" height="76"></div>
+          <div class="meta">
+            <h2 data-i18n="fcel.name">空当接龙</h2>
+            <p class="desc" data-i18n="fcel.desc">经典四柱纸牌，考验策略与耐心</p>
+          </div>
+        </a>
+
+        <a class="card" href="./games/xjsoli/index.html" data-card="soli">
+          <div class="thumb"><img src="./games/xjsoli/xjsoli-512.png" width="76" height="76"></div>
+          <div class="meta">
+            <h2 data-i18n="soli.name">纸牌</h2>
+            <p class="desc" data-i18n="soli.desc">熟悉的经典单人纸牌接龙</p>
+          </div>
+        </a>
+
+        <a class="card" href="./games/xjspid/index.html" data-card="spid">
+          <div class="thumb"><img src="./games/xjspid/xjspid-512.png" width="76" height="76"></div>
+          <div class="meta">
+            <h2 data-i18n="spid.name">蜘蛛纸牌</h2>
+            <p class="desc" data-i18n="spid.desc">多牌叠叠加，层层拆解的耐心挑战</p>
+          </div>
+        </a>
+      </div>
+    </main>
+  </body>
+</html>

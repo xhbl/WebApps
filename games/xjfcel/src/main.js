@@ -322,25 +322,30 @@ const soundManager = new SoundManager();
         updateUIText();
     }
 
-    // 判断是否从统一入口页 xjgames.html 进入（入口链接带 ?from=xjgames）
-    // 独立运行 / 独立安装 PWA 时 URL 无此参数，行为保持为关闭页面
+    // 判断是否从统一入口进入：
+    // - 独立入口：链接带 ?from=xjgames
+    // - 合并 PWA：入口通过 sessionStorage.xjgamesHub 标记（URL 不带 query，保证离线精确匹配）
+    // 独立运行 / 独立安装 PWA 时两者皆无，行为保持为关闭页面
     function isFromGamesHub() {
         try {
-            return new URLSearchParams(window.location.search).get('from') === 'xjgames';
+            if (new URLSearchParams(window.location.search).get('from') === 'xjgames') return true;
+            return sessionStorage.getItem('xjgamesHub') === '1';
         } catch (e) {
             return false;
         }
     }
 
     // 统一的"返回/关闭"动作：
-    // - 从入口进入 → 返回入口页 xjgames.html
-    // - 独立运行   → 关闭页面
+    // - 从合并 PWA 入口进入 (sessionStorage 标记) → 返回合并入口 index.html
+    // - 从独立入口进入 (?from=xjgames)           → 返回入口页 xjgames.html
+    // - 独立运行                                 → 关闭页面
     function closePage() {
-        if (isFromGamesHub()) {
-            window.location.href = '../xjgames/xjgames.html';
-        } else {
-            window.close();
-        }
+        if (!isFromGamesHub()) { window.close(); return; }
+        var merged = false;
+        try { merged = sessionStorage.getItem('xjgamesHub') === '1'; } catch (e) {}
+        window.location.href = merged
+            ? '../../index.html'
+            : '../xjgames/xjgames.html';
     }
 
     const settingsOverlay = document.getElementById('settings-overlay');

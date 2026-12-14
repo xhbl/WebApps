@@ -261,14 +261,23 @@ import winUrl from '@common/audio/pka_win.mp3'
 
     // 判断是否从统一入口页 xjgames.html 进入（入口链接带 ?from=xjgames）
     function isFromGamesHub() {
-        try { return new URLSearchParams(window.location.search).get('from') === 'xjgames'; }
-        catch (e) { return false; }
+        try {
+            if (new URLSearchParams(window.location.search).get('from') === 'xjgames') return true;
+            return sessionStorage.getItem('xjgamesHub') === '1';
+        } catch (e) { return false; }
     }
 
-    // 统一的"返回/关闭"动作：入口进入→返回入口页；独立运行→关闭页面
+    // 统一的"返回/关闭"动作：
+    // - 从合并 PWA 入口进入 (from=xjgames&merged=1) → 返回合并入口 index.html
+    // - 从独立入口进入 (from=xjgames)             → 返回入口页 xjgames.html
+    // - 独立运行                                  → 关闭页面
     function closePage() {
-        if (isFromGamesHub()) window.location.href = '../xjgames/xjgames.html';
-        else window.close();
+        if (!isFromGamesHub()) { window.close(); return; }
+        var merged = false;
+        try { merged = sessionStorage.getItem('xjgamesHub') === '1'; } catch (e) {}
+        window.location.href = merged
+            ? '../../index.html'
+            : '../xjgames/xjgames.html';
     }
 
     const settingsOverlay = document.getElementById('settings-overlay');
