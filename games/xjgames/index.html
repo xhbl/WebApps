@@ -27,15 +27,6 @@
         <h1 class="brand">XJ <span data-i18n="brand">Games</span></h1>
         <p class="tagline" data-i18n="tagline">经典纸牌与益智游戏合集</p>
       </div>
-      <button type="button" class="lang-toggle" id="langToggle"
-              aria-label="切换语言 / Switch language" title="切换语言 / Switch language">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"></circle>
-          <path d="M3 12h18"></path>
-          <path d="M12 3c2.6 2.7 4 5.7 4 9s-1.4 6.3-4 9c-2.6-2.7-4-5.7-4-9s1.4-6.3 4-9z"></path>
-        </svg>
-        <span class="lang-toggle-label" id="langToggleLabel">中</span>
-      </button>
     </header>
 
     <main>
@@ -73,5 +64,42 @@
         </a>
       </div>
     </main>
+
+    <footer class="status-bar">
+      <span class="lang-slot">
+        <button type="button" class="lang-toggle" id="langToggle"
+                aria-label="切换语言 / Switch language" title="切换语言 / Switch language">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M3 12h18"></path>
+            <path d="M12 3c2.6 2.7 4 5.7 4 9s-1.4 6.3-4 9c-2.6-2.7-4-5.7-4-9s1.4-6.3 4-9z"></path>
+          </svg>
+          <span class="lang-toggle-label" id="langToggleLabel">中</span>
+        </button>
+      </span>
+      <span class="game-count" data-i18n="gameCount">4 个游戏</span>
+      <span class="about-trigger"><a href="#" id="aboutLink">XHBL</a> &copy; 2026</span>
+    </footer>
+
+    <div id="msgbox-overlay" class="msgbox-overlay" style="display: none;">
+      <div class="msgbox-window">
+        <div class="title-bar">
+          <div class="title">
+            <img class="title-icon" src="./xjgames.png" alt="">
+            <span data-i18n="about.title">关于</span>
+          </div>
+          <div class="window-controls">
+            <div class="win-btn" id="msgbox-close" role="button" tabindex="0" aria-label="Close">&#10006;</div>
+          </div>
+        </div>
+        <div class="msgbox-content">
+          <img class="msgbox-icon" src="./xjgames.png" alt="">
+          <div class="msgbox-text" id="msgbox-text"></div>
+        </div>
+        <div class="msgbox-buttons">
+          <button type="button" class="msgbox-btn" id="msgbox-ok" data-i18n="about.ok">确定</button>
+        </div>
+      </div>
+    </div>
   </body>
 </html>
