@@ -58,31 +58,19 @@ function Invoke-NpmCommand($Command, $WorkDir, $Description) {
 }
 
 function Deploy-ToTarget {
-    Write-Step "Cleaning target directory: $TargetRoot"
-    if (-not (Test-Path $TargetRoot)) {
-        throw "Target directory does not exist: $TargetRoot"
-    }
-    # 用 .NET 删除，绕过 UNC 路径上 genie-trash 钩子的拦截
-    $items = Get-ChildItem -Path $TargetRoot
-    foreach ($item in $items) {
-        if ($item.PSIsContainer) {
-            [System.IO.Directory]::Delete($item.FullName, $true)
-        } else {
-            [System.IO.File]::Delete($item.FullName)
-        }
-    }
-    Write-Success "Target directory cleaned."
-
-    Write-Step "Copying dist contents to target..."
+    Write-Step "Syncing dist to target: $TargetRoot"
     if (-not (Test-Path $DistPath)) {
         throw "Dist directory does not exist: $DistPath"
     }
-    $items = Get-ChildItem -Path $DistPath
-    foreach ($item in $items) {
-        $dest = Join-Path $TargetRoot $item.Name
-        Copy-Item -Path $item.FullName -Destination $dest -Recurse -Force
+    # 用 robocopy /MIR 镜像同步：UNC 上可靠覆盖已存在文件并删除多余内容。
+    # 旧做法（.NET Delete + Copy-Item -Recurse）对目标已存在的 games 子目录
+    # 清理不彻底，会嵌套出 games/games 且跳过覆盖，导致更新不生效。
+    robocopy $DistPath $TargetRoot /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+    $rc = $LASTEXITCODE
+    if ($rc -ge 8) {
+        throw "robocopy failed with exit code $rc"
     }
-    Write-Success "Files copied successfully."
+    Write-Success "Files synced successfully. (robocopy exit=$rc)"
 
     # 保留单文件版入口（原 xjgames.html 指向单文件版游戏）
     $singleHtmlPath = Join-Path $PSScriptRoot "xjgames.html"
