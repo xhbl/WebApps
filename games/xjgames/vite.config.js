@@ -5,12 +5,41 @@ import path from 'node:path'
 import pkg from './package.json' with { type: 'json' }
 
 const isPwaBuild = process.env.VITE_BUILD_PWA === 'true'
+// Capacitor Android 壳使用独立输出目录，并禁用 PWA/Service Worker：
+// APK 内的资源本身就离线，SW 缓存旧 index.html 会导致升级后白屏。
+const isNativeBuild = process.env.VITE_BUILD_NATIVE === 'true'
 const GAMES = ['xjswpr', 'xjfcel', 'xjsoli', 'xjspid']
+
+function withNativeViewport(html) {
+  let out = html.replace(
+    /<meta name="viewport" content="([^"]*)"\s*\/?>/i,
+    (match, content) => content.includes('viewport-fit')
+      ? match
+      : `<meta name="viewport" content="${content}, viewport-fit=cover" />`
+  )
+  if (!out.includes('name="viewport"')) {
+    out = out.replace('</head>', '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />\n</head>')
+  }
+  return out
+}
+
+// 原生壳内强制 edge-to-edge（Android 15/16），各页面用安全区变量给状态栏/导航栏让位。
+// 只注入到聚合后的游戏副本，不改各游戏源码。
+const NATIVE_SAFE_AREA_CSS = `<style id="xjgames-native-safe-area">
+:root{--xg-sai-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));--xg-sai-right:var(--safe-area-inset-right, env(safe-area-inset-right, 0px));--xg-sai-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));--xg-sai-left:var(--safe-area-inset-left, env(safe-area-inset-left, 0px));}
+html body{padding-top:var(--xg-sai-top)!important;padding-right:var(--xg-sai-right)!important;padding-bottom:var(--xg-sai-bottom)!important;padding-left:var(--xg-sai-left)!important;}
+</style>`
+
+const NATIVE_HUB_SAFE_AREA_CSS = `<style id="xjgames-native-safe-area">
+:root{--xg-sai-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));--xg-sai-right:var(--safe-area-inset-right, env(safe-area-inset-right, 0px));--xg-sai-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));--xg-sai-left:var(--safe-area-inset-left, env(safe-area-inset-left, 0px));}
+html body{padding-top:calc(clamp(1.5rem, 4vh, 3rem) + var(--xg-sai-top));padding-left:calc(1.25rem + var(--xg-sai-left));padding-right:calc(1.25rem + var(--xg-sai-right));padding-bottom:var(--xg-sai-bottom);}
+@media (max-width: 600px){html body{padding-top:calc(1.25rem + var(--xg-sai-top));padding-left:calc(0.6rem + var(--xg-sai-left));padding-right:calc(0.6rem + var(--xg-sai-right));padding-bottom:var(--xg-sai-bottom);}}
+</style>`
 
 // 把四款游戏已构建好的 dist 聚合进本入口的 dist/games/ 下。
 // 源码不复制：只读取各游戏自己的构建产物。
 // 必须保留各游戏自己的构建流程（尤其 xjspid 的牌面 SVG 替换）。
-function aggregateGamesPlugin() {
+function aggregateGamesPlugin(native) {
   return {
     name: 'xjgames-aggregate-games',
     apply: 'build',
@@ -46,6 +75,12 @@ function aggregateGamesPlugin() {
           ''
         )
         html = html.replace(/<link[^>]+rel="manifest"[^>]*>/g, '')
+
+        if (native) {
+          html = withNativeViewport(html)
+          html = html.replace('</head>', () => `${NATIVE_SAFE_AREA_CSS}\n</head>`)
+        }
+
         fs.writeFileSync(htmlPath, html)
 
         // 删除聚合副本中无用的独立 SW 文件
@@ -63,11 +98,26 @@ function aggregateGamesPlugin() {
   }
 }
 
+// 原生构建：只给入口页补 viewport-fit=cover 与 safe-area 样式
+function nativeHtmlPlugin(native) {
+  return {
+    name: 'xjgames-native-html',
+    apply: 'build',
+    transformIndexHtml(html) {
+      if (!native) return html
+      let out = withNativeViewport(html)
+      out = out.replace('</head>', () => `${NATIVE_HUB_SAFE_AREA_CSS}\n</head>`)
+      return out
+    }
+  }
+}
+
 export default defineConfig({
   base: './',
+  build: isNativeBuild ? { outDir: 'dist-app' } : undefined,
   plugins: [
-    aggregateGamesPlugin(),
-    isPwaBuild && VitePWA({
+    aggregateGamesPlugin(isNativeBuild),
+    isPwaBuild && !isNativeBuild && VitePWA({
       registerType: 'autoUpdate',
       manifest: false,
       strategies: 'generateSW',
@@ -77,6 +127,7 @@ export default defineConfig({
         // 不要对所有导航回退到入口 index.html，否则进入游戏页会被 SW 拦截
         navigateFallback: null
       }
-    })
+    }),
+    nativeHtmlPlugin(isNativeBuild)
   ].filter(Boolean)
 })

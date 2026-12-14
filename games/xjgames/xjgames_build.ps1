@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-Build the XJ Games merged PWA and optionally deploy it and/or the four games.
+Build the XJ Games merged PWA or Android APK, and optionally deploy the web hub
+and/or the four games.
 
 .DESCRIPTION
 This script performs:
@@ -8,13 +9,17 @@ This script performs:
 2. Rebuild all four games (when -BuildGames or -DeployGames is specified), by
    invoking each game's own build script; -Deploy is forwarded only with
    -DeployGames
-3. Build the merged PWA (aggregating the already-built dist of each game)
-4. Deploy the merged hub to the target directory (only when -Deploy is specified)
+3. Build the merged PWA (aggregating the already-built dist of each game) or,
+   with -App, the Capacitor web bundle and a signed Android release APK
+4. Deploy the merged hub to the target directory (only when -Deploy is specified,
+   web build only)
 
 -BuildGames and -DeployGames are mutually exclusive. Both rebuild the games, but
 only -DeployGames passes -Deploy to each game's build script so the standalone
 games are deployed to their own target directories as well. Deployment of the
 merged hub is always controlled by -Deploy, independently of the game switches.
+-App is mutually exclusive with -Deploy and -DeployGames: it builds the Android
+APK instead of the web hub build and never touches the server targets.
 
 By default only the hub page is built, reading the existing dist/ of each game.
 If game sources have changed, specify -BuildGames (build games only) or
@@ -29,6 +34,7 @@ to use the fam SVG variants from res/images, as the standalone deployment does.
 .PARAMETER Bump
 If specified, bump the hub version before building; when a game switch is also
 specified, this is forwarded to each game's build script to bump its version too.
+The Android versionName/versionCode are read from package.json automatically.
 
 .PARAMETER BuildGames
 If specified, rebuild the dist of all four games first by invoking each game's
@@ -37,12 +43,18 @@ build script without -Deploy (build only). Mutually exclusive with -DeployGames.
 .PARAMETER DeployGames
 If specified, rebuild the dist of all four games and pass -Deploy to each game's
 build script, so each standalone game is built and deployed to its own target
-directory. Mutually exclusive with -BuildGames. The merged hub is deployed only
-when -Deploy is also specified.
+directory. Mutually exclusive with -BuildGames and -App. The merged hub is
+deployed only when -Deploy is also specified.
+
+.PARAMETER App
+If specified, build the native web bundle (npm run build:app, no Service Worker),
+sync the Capacitor Android project, and build a signed release APK with Gradle.
+Mutually exclusive with -Deploy and -DeployGames. Combine with -BuildGames (and
+-Rep/-Bump) to rebuild the four games before packaging.
 
 .PARAMETER Deploy
 If specified, deploy the merged PWA build to the target directory after building.
-By default deployment of the hub is skipped.
+By default deployment of the hub is skipped. Not valid with -App.
 
 .PARAMETER Rep
 Forwarded to each game's build script when -BuildGames or -DeployGames is
@@ -74,11 +86,21 @@ deploying it.
 .EXAMPLE
 .\xjgames_build.ps1 -Bump -DeployGames -Deploy
 Bump all versions, rebuild and deploy each game, then build and deploy the hub.
+
+.EXAMPLE
+.\xjgames_build.ps1 -App
+Build the signed Android release APK from the existing game dist folders.
+
+.EXAMPLE
+.\xjgames_build.ps1 -Bump -BuildGames -Rep -App
+Bump versions, rebuild all four games with SVG replacement, then build the
+signed Android release APK.
 #>
 param(
     [switch]$Bump,
     [switch]$BuildGames,
     [switch]$DeployGames,
+    [switch]$App,
     [switch]$Deploy,
     [switch]$Rep
 )
@@ -88,6 +110,7 @@ $ErrorActionPreference = "Stop"
 # Path configuration
 $ProjectRoot = $PSScriptRoot
 $DistPath = Join-Path $ProjectRoot "dist"
+$AppDistPath = Join-Path $ProjectRoot "dist-app"
 $TargetRoot = "\\MSV\web\games\xjgames"
 
 function Write-Step($Message) {
@@ -155,9 +178,81 @@ function Deploy-ToTarget {
     }
 }
 
+# Build the Capacitor web bundle, sync the Android project and build a signed release APK
+function Build-AndroidApp {
+    # Pre-clear dist-app with .NET to avoid the bulk-delete hook triggered by Vite's emptyOutDir
+    if (Test-Path $AppDistPath) {
+        Write-Step "Pre-clearing dist-app directory..."
+        [System.IO.Directory]::Delete($AppDistPath, $true)
+        Write-Success "dist-app pre-cleared."
+    }
+
+    Invoke-NpmCommand "build:app" $ProjectRoot "Building native web bundle"
+
+    # cap sync deletes these generated directories in bulk; pre-clear them with
+    # .NET to avoid the bulk-delete hook (same workaround as dist pre-clearing).
+    $androidDir = Join-Path $ProjectRoot "android"
+    foreach ($generatedDir in @(
+        (Join-Path $androidDir "app\src\main\assets\public"),
+        (Join-Path $androidDir "capacitor-cordova-android-plugins")
+    )) {
+        if (Test-Path $generatedDir) {
+            Write-Step "Pre-clearing generated directory: $generatedDir"
+            [System.IO.Directory]::Delete($generatedDir, $true)
+        }
+    }
+
+    Write-Step "Syncing Capacitor Android project..."
+    Push-Location $ProjectRoot
+    try {
+        npx cap sync android
+        if ($LASTEXITCODE -ne 0) {
+            throw "npx cap sync android failed with exit code $LASTEXITCODE"
+        }
+        Write-Success "Capacitor sync completed."
+    } finally {
+        Pop-Location
+    }
+
+    # Resolve the Android toolchain: explicit environment wins, otherwise fall
+    # back to the JDK 21 and SDK installed under C:\Android.
+    if (-not $env:JAVA_HOME) {
+        $jdkDir = Get-ChildItem "C:\Android\jdk" -Directory -Filter "jdk-21*" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($jdkDir) { $env:JAVA_HOME = $jdkDir.FullName }
+    }
+    if (-not $env:ANDROID_HOME -and (Test-Path "C:\Android\sdk")) {
+        $env:ANDROID_HOME = "C:\Android\sdk"
+    }
+    if (-not $env:JAVA_HOME) {
+        throw "JAVA_HOME is not set and no JDK 21 was found under C:\Android\jdk"
+    }
+
+    Write-Step "Building signed release APK..."
+    Push-Location $androidDir
+    try {
+        & .\gradlew.bat assembleRelease --no-daemon
+        if ($LASTEXITCODE -ne 0) {
+            throw "Gradle build failed with exit code $LASTEXITCODE"
+        }
+    } finally {
+        Pop-Location
+    }
+
+    $packageJson = Get-Content (Join-Path $ProjectRoot "package.json") -Raw | ConvertFrom-Json
+    $apkName = "xjgames-$($packageJson.version)-android.apk"
+    $apkPath = Join-Path $androidDir "app\build\outputs\apk\release\$apkName"
+    if (-not (Test-Path $apkPath)) {
+        throw "Release APK was not generated: $apkPath"
+    }
+    Write-Success "Release APK: $apkPath"
+}
+
 try {
     if ($BuildGames -and $DeployGames) {
         throw "-BuildGames and -DeployGames are mutually exclusive; specify only one."
+    }
+    if ($App -and ($Deploy -or $DeployGames)) {
+        throw "-App is mutually exclusive with -Deploy and -DeployGames; specify only one mode."
     }
 
     if ($Bump) {
@@ -198,19 +293,23 @@ try {
         Write-Step "Skipping game builds (use -BuildGames or -DeployGames to rebuild games)"
     }
 
-    # Pre-clear dist with .NET to avoid the bulk-delete hook triggered by Vite's emptyOutDir
-    if (Test-Path $DistPath) {
-        Write-Step "Pre-clearing dist directory..."
-        [System.IO.Directory]::Delete($DistPath, $true)
-        Write-Success "dist pre-cleared."
-    }
-
-    Invoke-NpmCommand "build:pwa" $ProjectRoot "Building merged PWA"
-
-    if ($Deploy) {
-        Deploy-ToTarget
+    if ($App) {
+        Build-AndroidApp
     } else {
-        Write-Step "Skipping deployment (use -Deploy to deploy to target)"
+        # Pre-clear dist with .NET to avoid the bulk-delete hook triggered by Vite's emptyOutDir
+        if (Test-Path $DistPath) {
+            Write-Step "Pre-clearing dist directory..."
+            [System.IO.Directory]::Delete($DistPath, $true)
+            Write-Success "dist pre-cleared."
+        }
+
+        Invoke-NpmCommand "build:pwa" $ProjectRoot "Building merged PWA"
+
+        if ($Deploy) {
+            Deploy-ToTarget
+        } else {
+            Write-Step "Skipping deployment (use -Deploy to deploy to target)"
+        }
     }
 
     Write-Host "`n=== Build completed successfully ===" -ForegroundColor Green

@@ -1,0 +1,13 @@
+{
+  "appId": "com.xhbl.xjgames",
+  "appName": "XJ Games",
+  "webDir": "dist-app",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK",
+      "hidden": false
+    }
+  }
+}
