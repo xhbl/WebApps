@@ -281,9 +281,10 @@ import winUrl from '@common/audio/pka_win.mp3'
         if (!isFromGamesHub()) { window.close(); return; }
         var merged = false;
         try { merged = sessionStorage.getItem('xjgamesHub') === '1'; } catch (e) {}
-        window.location.href = merged
+        // 用 replace 替换当前游戏页的历史记录，避免返回入口后按回退键又进入游戏
+        window.location.replace(merged
             ? '../../index.html'
-            : '../xjgames/xjgames.html';
+            : '../xjgames/xjgames.html');
     }
 
     const settingsOverlay = document.getElementById('settings-overlay');

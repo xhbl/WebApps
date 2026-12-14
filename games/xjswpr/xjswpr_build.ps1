@@ -1,26 +1,36 @@
 <#
 .SYNOPSIS
-Deploy xjswpr PWA build to MSV server share.
+Build xjswpr PWA and optionally deploy it to the MSV server share.
 
 .DESCRIPTION
 This script performs:
 1. Bump version (only when -Bump is specified)
 2. Build the project
-3. Deploy to target (including the single-file HTML)
+3. Deploy to target (only when -Deploy is specified, including the single-file HTML)
+
+By default the project is built only; deployment is opt-in via -Deploy.
 
 .PARAMETER Bump
 If specified, bump the version before building. By default the version is left unchanged.
 
-.EXAMPLE
-.\xjswpr_deploy.ps1
-Build and deploy without bumping the version.
+.PARAMETER Deploy
+If specified, deploy the build to the target directory after building. By default deployment is skipped.
 
 .EXAMPLE
-.\xjswpr_deploy.ps1 -Bump
-Bump the version, then build and deploy.
+.\xjswpr_build.ps1
+Build only, without deploying to the target directory.
+
+.EXAMPLE
+.\xjswpr_build.ps1 -Bump
+Bump the version, then build only.
+
+.EXAMPLE
+.\xjswpr_build.ps1 -Deploy
+Build and deploy to the target directory.
 #>
 param(
-    [switch]$Bump
+    [switch]$Bump,
+    [switch]$Deploy
 )
 
 $ErrorActionPreference = "Stop"
@@ -103,9 +113,14 @@ try {
         Write-Step "Skipping version bump (use -Bump to bump)"
     }
     Invoke-NpmCommand "build:pwa" "Building project"
-    Deploy-ToTarget
 
-    Write-Host "`n=== Deployment completed successfully ===" -ForegroundColor Green
+    if ($Deploy) {
+        Deploy-ToTarget
+    } else {
+        Write-Step "Skipping deployment (use -Deploy to deploy to target)."
+    }
+
+    Write-Host "`n=== Build/deployment completed successfully ===" -ForegroundColor Green
 } catch {
     Write-Error "Deployment failed: $_"
     Write-Host "Error details:" -ForegroundColor Red

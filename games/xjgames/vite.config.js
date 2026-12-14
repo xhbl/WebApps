@@ -26,7 +26,7 @@ function aggregateGamesPlugin() {
         if (!fs.existsSync(path.join(src, 'index.html'))) {
           throw new Error(
             `[xjgames] Missing build output: ${src}/index.html\n` +
-            `Please build the game first (npm run build:pwa in ${game}, or use xjgames_deploy.ps1).`
+            `Please build the game first (npm run build:pwa in ${game}, or use xjgames_build.ps1 -BuildGames).`
           )
         }
 

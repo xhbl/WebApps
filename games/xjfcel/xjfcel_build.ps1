@@ -1,40 +1,57 @@
 <#
 .SYNOPSIS
-Deploy xjfcel PWA build to MSV server share.
+Build xjfcel PWA and optionally deploy it to the MSV server share.
 
 .DESCRIPTION
-This script performs:
+This script performs (when -Rep is specified):
 1. Bump version (only when -Bump is specified)
 2. Backup and replace SVG files
-3. Build the project (1st pass)
-4. Deploy to target (including the single-file HTML)
+3. Build the project (mod)
+4. Deploy to target (only when -Deploy is specified, including the single-file HTML)
 5. Restore original SVG files
-6. Build the project (2nd pass)
 
-.PARAMETER Raw
-If specified, skip SVG replacement steps (2,3,5,6), only run:
-1. Bump version
-2. Build the project
-3. Deploy to target
+Without -Rep, the SVG steps are skipped: the SVG files are left untouched and
+the project is built once (raw). Deployment is opt-in via -Deploy.
+
+.PARAMETER Rep
+If specified, back up and replace the SVG files with the fam variants before
+building, then restore them after the build/deployment. By default no SVG
+replacement is performed.
 
 .PARAMETER Bump
 If specified, bump the version before building. By default the version is left unchanged.
 
-.EXAMPLE
-.\xjfcel_deploy.ps1
-Full build and deployment without bumping the version.
+.PARAMETER Deploy
+If specified, deploy the build to the target directory after building. By default deployment is skipped.
 
 .EXAMPLE
-.\xjfcel_deploy.ps1 -Bump
-Bump the version, then full build and deployment.
+.\xjfcel_build.ps1
+Build only (raw), without deploying to the target directory.
 
 .EXAMPLE
-.\xjfcel_deploy.ps1 -Raw
-Build and deploy without SVG replacement.
+.\xjfcel_build.ps1 -Bump
+Bump the version, then build only (raw) without SVG replacement.
+
+.EXAMPLE
+.\xjfcel_build.ps1 -Rep
+Replace SVG, build (mod) only, then restore SVG.
+
+.EXAMPLE
+.\xjfcel_build.ps1 -Bump -Rep
+Bump the version, then do the full SVG-replacement build without deploying.
+
+.EXAMPLE
+.\xjfcel_build.ps1 -Deploy
+Build (raw) and deploy to the target directory.
+
+.EXAMPLE
+.\xjfcel_build.ps1 -Bump -Rep -Deploy
+Bump the version, replace SVG, build (mod), deploy, then restore SVG.
 #>
 param(
-    [switch]$Raw,
-    [switch]$Bump
+    [switch]$Rep,
+    [switch]$Bump,
+    [switch]$Deploy
 )
 
 $ErrorActionPreference = "Stop"
@@ -190,30 +207,33 @@ try {
         Write-Step "Skipping version bump (use -Bump to bump)"
     }
 
-    if (-not $Raw) {
+    if ($Rep) {
         Backup-SvgFiles
         Replace-SvgFiles
     }
 
-    $buildDesc = if ($Raw) { "Building project" } else { "Building project (mod)" }
+    $buildDesc = if ($Rep) { "Building project (mod)" } else { "Building project" }
     Invoke-NpmCommand "build:pwa" $buildDesc
 
-    Deploy-ToTarget
+    if ($Deploy) {
+        Deploy-ToTarget
+    } else {
+        Write-Step "Skipping deployment (use -Deploy to deploy to target)."
+    }
 
-    if (-not $Raw) {
+    if ($Rep) {
         Restore-SvgFiles
-        Invoke-NpmCommand "build:pwa" "Building project (raw)"
         Clear-Backup
     }
 
-    Write-Host "`n=== Deployment completed successfully ===" -ForegroundColor Green
+    Write-Host "`n=== Build/deployment completed successfully ===" -ForegroundColor Green
 } catch {
     Write-Error "Deployment failed: $_"
     Write-Host "Error details:" -ForegroundColor Red
     Write-Host $_.ScriptStackTrace -ForegroundColor Gray
 
-    # Rollback on failure (only in non-Raw mode)
-    if (-not $Raw -and (Test-Path $BackupPath)) {
+    # Rollback on failure (only in Rep mode)
+    if ($Rep -and (Test-Path $BackupPath)) {
         Write-Warning "`nRolling back SVG files from backup..."
         foreach ($destName in $SvgMap.Values) {
             $backupFile = Join-Path $BackupPath $destName
