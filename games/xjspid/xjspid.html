@@ -288,6 +288,31 @@
             line-height: 1.4;
         }
 
+        /* 移动端适配 */
+        @media (max-width: 600px), (max-height: 500px) {
+            .top-info {
+                font-size: 14px;
+            }
+            .status-bar {
+                font-size: 12px;
+            }
+            #game-title {
+                font-size: 18px;
+            }
+            .bottom-controls {
+                gap: 8px;
+                padding: 6px 0;
+            }
+            .control-btn {
+                font-size: 15px;
+                min-width: 0; /* 覆盖PC端的min-width，允许按钮收缩 */
+                flex: 1; /* 让按钮平分剩余空间 */
+                padding: 5px 2px; /* 调整内边距以适应小屏幕 */
+                height: auto;
+            }
+            .card-inner { padding: 1px 2px; }
+        }
+
         @media (max-width: 400px) {
             .invalid-move-tip {
                 top: 2px;
@@ -439,7 +464,7 @@
         };
     }
 
-    const APP_VERSION = "1.0.103";
+    const APP_VERSION = "1.0.104";
 
     const LANG = {
         zh: {
