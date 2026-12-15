@@ -1,5 +1,6 @@
 package com.xhbl.xjgames;
 
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,6 +14,8 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+
+    private int currentThemeColor = 0xFF0E5C2B;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -29,7 +32,7 @@ public class MainActivity extends BridgeActivity {
         // Match the PWA status/navigation bar colors on Android versions where
         // edge-to-edge is not enforced (API < 35). On newer versions the system
         // bars are transparent and the page background shows through via CSS.
-        applySystemBarColor(0xFF0E5C2B);
+        applySystemBarColor(currentThemeColor);
         getBridge().addWebViewListener(new WebViewListener() {
             @Override
             public void onPageLoaded(WebView webView) {
@@ -77,8 +80,18 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Capacitor SystemBars resets the decor background to the theme's
+        // windowBackground on every configuration change (e.g. rotation),
+        // which would replace the page's theme-color. Restore the current one.
+        applySystemBarColor(currentThemeColor);
+    }
+
     @SuppressWarnings("deprecation")
     private void applySystemBarColor(int color) {
+        currentThemeColor = color;
         Window window = getWindow();
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS

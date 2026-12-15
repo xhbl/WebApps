@@ -4,8 +4,7 @@
   "webDir": "dist-app",
   "plugins": {
     "SystemBars": {
-      "insetsHandling": "css",
-      "initialViewportFitValueHint": "cover",
+      "insetsHandling": "native",
       "style": "DARK",
       "hidden": false
     }

@@ -64,7 +64,7 @@ The bottom status bar holds the language switch, the game count, and an `XHBL ©
 ### Android App Build
 The Capacitor project lives in `android/` (`appId` `com.xhbl.xjgames`). Building the release APK requires JDK 21 and the Android SDK (compile/target SDK 36). The release keystore and `keystore.properties` are ignored by git and must be provisioned locally under `android/` (and `android/keystore/`) before signing a release build.
 
-Output: `android/app/build/outputs/apk/release/xjgames-<version>-android.apk` (for example `xjgames-1.0.108-android.apk`). The APK is a single universal build (no native libraries, so no ABI split is needed) and works on both armeabi-v7a and arm64-v8a devices. `versionName` follows `package.json` and `versionCode` is derived from it automatically.
+Output: `android/app/build/outputs/apk/release/xjgames-<version>-android.apk`. The APK is a single universal build (no native libraries, so no ABI split is needed) and works on both armeabi-v7a and arm64-v8a devices. `versionName` follows `package.json` and `versionCode` is derived from it automatically.
 
 ### Build Script
 `xjgames_build.ps1` builds the hub (web or Android) and optionally deploys it to the server share:
